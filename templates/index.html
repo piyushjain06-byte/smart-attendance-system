@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Smart Attendance Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #05050d;
+  --s1:       #0d0d1a;
+  --s2:       #13131f;
+  --s3:       #1a1a2e;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.12);
+  --text:     #eeeef5;
+  --sub:      #8888a8;
+  --dim:      #44445a;
+  --blue:     #4f8ef7;
+  --green:    #22d08a;
+  --red:      #f75555;
+  --amber:    #f7a825;
+  --purple:   #a78bfa;
+  --font:     'Plus Jakarta Sans', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* dot-grid bg */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:radial-gradient(circle, rgba(79,142,247,0.06) 1px, transparent 1px);
+  background-size:28px 28px;
+  pointer-events:none;z-index:0;
+}
+
+/* glows */
+.glow-bl{position:fixed;bottom:-200px;left:-200px;width:600px;height:600px;
+  background:radial-gradient(circle,rgba(79,142,247,0.08),transparent 70%);pointer-events:none;z-index:0;}
+.glow-tr{position:fixed;top:-150px;right:-150px;width:500px;height:500px;
+  background:radial-gradient(circle,rgba(167,139,250,0.07),transparent 70%);pointer-events:none;z-index:0;}
+
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px;position:relative;z-index:1;}
+
+/* ── HEADER ── */
+header{
+  padding:22px 0 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand{display:flex;align-items:center;gap:14px;}
+.brand-icon{
+  width:42px;height:42px;border-radius:11px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 0 20px rgba(79,142,247,0.3);
+}
+.brand-text{line-height:1.2;}
+.brand-text h1{font-size:19px;font-weight:800;letter-spacing:-0.3px;}
+.brand-text h1 span{color:var(--blue);}
+.brand-text p{font-size:11px;color:var(--sub);font-family:var(--mono);margin-top:2px;}
+.hclock{text-align:right;font-family:var(--mono);font-size:11px;color:var(--sub);line-height:1.7;}
+.hclock strong{color:var(--text);font-size:13px;}
+
+/* ── NAV ── */
+.nav{display:flex;gap:2px;padding-top:20px;border-bottom:1px solid var(--border);}
+.nav-btn{
+  padding:10px 22px;border:none;background:transparent;
+  color:var(--sub);font-family:var(--font);font-size:13px;font-weight:600;
+  cursor:pointer;border-radius:8px 8px 0 0;transition:all .18s;
+  display:flex;align-items:center;gap:8px;position:relative;
+  border:1px solid transparent;border-bottom:none;
+}
+.nav-btn:hover{color:var(--text);background:var(--s2);}
+.nav-btn.active{
+  color:var(--text);background:var(--s2);
+  border-color:var(--border);
+}
+.nav-btn.active::after{
+  content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:var(--s2);
+}
+.nav-pip{width:7px;height:7px;border-radius:50%;}
+
+/* ── PANELS ── */
+.panel{
+  background:var(--s2);border:1px solid var(--border);border-top:none;
+  border-radius:0 12px 12px 12px;padding:28px;display:none;
+}
+.panel.active{display:block;}
+
+/* ── STAT CARDS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.scard{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:12px;padding:18px 20px;
+  display:flex;align-items:center;gap:14px;
+  transition:border-color .2s;
+}
+.scard:hover{border-color:var(--border2);}
+.scard-icon{
+  width:44px;height:44px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
+}
+.scard-icon.blue{background:rgba(79,142,247,0.12);}
+.scard-icon.green{background:rgba(34,208,138,0.12);}
+.scard-icon.red{background:rgba(247,85,85,0.12);}
+.scard-icon.amber{background:rgba(247,168,37,0.12);}
+.scard-info{min-width:0;}
+.scard-val{font-size:26px;font-weight:800;line-height:1;letter-spacing:-1px;}
+.scard-val.blue{color:var(--blue);}
+.scard-val.green{color:var(--green);}
+.scard-val.red{color:var(--red);}
+.scard-val.amber{color:var(--amber);}
+.scard-label{font-size:11px;color:var(--sub);margin-top:4px;text-transform:uppercase;letter-spacing:.8px;}
+
+/* ── SCAN LAYOUT ── */
+.scan-grid{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;}
+.cam-wrap{
+  position:relative;background:#000;border-radius:14px;
+  overflow:hidden;aspect-ratio:4/3;border:1.5px solid var(--border);
+}
+#video{width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(-1);}
+#overlay{position:absolute;inset:0;transform:scaleX(-1);pointer-events:none;}
+.cam-idle{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;color:var(--dim);
+}
+.cam-idle .ci{font-size:72px;opacity:.2;}
+.cam-idle p{font-size:14px;}
+.live-pill{
+  position:absolute;top:12px;left:12px;
+  background:rgba(0,0,0,.75);border:1px solid var(--green);
+  color:var(--green);padding:5px 13px;border-radius:20px;
+  font-family:var(--mono);font-size:10px;
+  display:none;align-items:center;gap:7px;
+}
+.live-pill.on{display:flex;}
+.blink{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.1s ease infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.scan-side{display:flex;flex-direction:column;gap:12px;}
+.sec-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--sub);font-weight:700;}
+
+/* ── BUTTONS ── */
+.btn{
+  padding:13px 22px;border-radius:9px;border:none;cursor:pointer;
+  font-family:var(--font);font-size:14px;font-weight:700;
+  transition:all .16s;display:flex;align-items:center;justify-content:center;gap:9px;
+  letter-spacing:.2px;
+}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-blue:hover{background:#6ba3f9;transform:translateY(-1px);}
+.btn-red{background:var(--red);color:#fff;}
+.btn-red:hover{background:#f97878;}
+.btn-ghost{
+  background:var(--s1);color:var(--text);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);}
+.btn-green{background:var(--green);color:#000;}
+.btn-green:hover{background:#35e89b;}
+.btn-amber{background:var(--amber);color:#000;}
+.btn-amber:hover{background:#f9bb48;}
+.btn-sm{padding:7px 14px;font-size:12px;border-radius:7px;}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;}
+
+/* ── LOG ── */
+.log-box{
+  background:var(--s1);border:1px solid var(--border);border-radius:10px;
+  padding:14px;height:220px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:5px;
+}
+.log-item{
+  padding:6px 10px;border-radius:6px;font-family:var(--mono);font-size:11px;
+  display:flex;align-items:center;gap:8px;animation:fadeUp .25s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+.log-item.ok{background:rgba(34,208,138,.1);color:var(--green);}
+.log-item.warn{background:rgba(247,168,37,.08);color:var(--amber);}
+.log-item.err{background:rgba(247,85,85,.08);color:var(--red);}
+.log-item.info{color:var(--sub);}
+
+/* ── ATTENDANCE TABLE ── */
+.tbl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.tbl-head h2{font-size:16px;font-weight:700;}
+.filter-row{display:flex;gap:8px;margin-bottom:16px;}
+.filter-btn{
+  padding:6px 16px;border-radius:20px;border:1px solid var(--border);
+  background:transparent;color:var(--sub);font-family:var(--font);
+  font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;
+}
+.filter-btn:hover,.filter-btn.active{
+  background:var(--s3);border-color:var(--border2);color:var(--text);
+}
+.att-table{width:100%;border-collapse:collapse;}
+.att-table th{
+  font-size:10px;text-transform:uppercase;letter-spacing:1px;
+  color:var(--sub);padding:10px 14px;text-align:left;
+  border-bottom:1px solid var(--border);
+}
+.att-table td{
+  padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.03);
+  font-size:13px;vertical-align:middle;
+}
+.att-table tr:hover td{background:rgba(79,142,247,.03);}
+.att-table tr.hidden-row{display:none;}
+
+/* status badge */
+.badge{
+  padding:3px 11px;border-radius:20px;font-size:11px;
+  font-weight:700;font-family:var(--mono);letter-spacing:.3px;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.badge.present{background:rgba(34,208,138,.12);color:var(--green);}
+.badge.absent{background:rgba(247,85,85,.12);color:var(--red);}
+.badge.notmarked{background:rgba(255,255,255,.06);color:var(--sub);}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;}
+
+/* method badge */
+.method-tag{
+  font-size:10px;font-family:var(--mono);padding:2px 8px;
+  border-radius:4px;border:1px solid var(--border);color:var(--sub);
+}
+.method-tag.scan{border-color:rgba(79,142,247,.3);color:var(--blue);}
+.method-tag.manual{border-color:rgba(167,139,250,.3);color:var(--purple);}
+
+/* action buttons in table */
+.action-wrap{display:flex;gap:6px;align-items:center;}
+.act-btn{
+  padding:5px 12px;border-radius:6px;border:1px solid var(--border);
+  background:transparent;font-family:var(--font);font-size:11px;font-weight:700;
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.act-present{color:var(--green);border-color:rgba(34,208,138,.25);}
+.act-present:hover{background:rgba(34,208,138,.1);}
+.act-absent{color:var(--red);border-color:rgba(247,85,85,.25);}
+.act-absent:hover{background:rgba(247,85,85,.1);}
+
+/* avatar */
+.av{
+  width:32px;height:32px;border-radius:8px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;color:#fff;flex-shrink:0;
+}
+
+/* ── ADD STUDENT PANEL ── */
+.add-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:18px;}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--sub);font-weight:700;}
+.field input{
+  background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:12px 15px;color:var(--text);font-family:var(--font);font-size:14px;
+  outline:none;transition:border-color .2s;
+}
+.field input:focus{border-color:var(--blue);}
+.preview-zone{
+  background:var(--s1);border:2px dashed var(--border);border-radius:14px;
+  aspect-ratio:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  overflow:hidden;position:relative;transition:border-color .2s;
+}
+.preview-zone:hover{border-color:var(--blue);}
+#pv-video{width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(-1);}
+#pv-img{width:100%;height:100%;object-fit:cover;display:none;}
+.pv-hint{text-align:center;color:var(--dim);font-size:13px;line-height:1.6;}
+.pv-icon{font-size:52px;opacity:.2;}
+.cam-btns{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+
+/* ── STUDENTS GRID ── */
+.stu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;}
+.stu-card{
+  background:var(--s1);border:1px solid var(--border);border-radius:12px;
+  padding:20px 14px;text-align:center;transition:border-color .2s;position:relative;
+}
+.stu-card:hover{border-color:var(--border2);}
+.stu-av{
+  width:56px;height:56px;border-radius:50%;margin:0 auto 10px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:800;color:#fff;overflow:hidden;
+}
+.stu-av img{width:100%;height:100%;object-fit:cover;}
+.stu-name{font-size:12px;font-weight:700;line-height:1.3;}
+.del-btn{
+  position:absolute;top:8px;right:8px;background:none;border:none;
+  color:var(--dim);cursor:pointer;font-size:14px;
+  opacity:0;transition:opacity .15s;padding:3px;
+}
+.stu-card:hover .del-btn{opacity:1;}
+.del-btn:hover{color:var(--red);}
+
+/* ── EMPTY & LOADING ── */
+.empty{text-align:center;padding:60px 20px;color:var(--sub);}
+.empty .ei{font-size:52px;margin-bottom:12px;opacity:.2;}
+
+/* ── TOASTS ── */
+.toast{
+  position:fixed;bottom:28px;right:28px;
+  padding:13px 22px;border-radius:10px;font-size:13px;font-weight:700;
+  transform:translateY(70px);opacity:0;transition:all .28s ease;z-index:1000;
+  display:flex;align-items:center;gap:9px;pointer-events:none;
+  max-width:320px;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{background:var(--green);color:#000;}
+.toast.error{background:var(--red);color:#fff;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* stagger animations */
+.scard{animation:fadeUp .4s ease both;}
+.scard:nth-child(1){animation-delay:.05s}
+.scard:nth-child(2){animation-delay:.1s}
+.scard:nth-child(3){animation-delay:.15s}
+.scard:nth-child(4){animation-delay:.2s}
+</style>
+</head>
+<body>
+<div class="glow-bl"></div>
+<div class="glow-tr"></div>
+
+<div class="wrap">
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-icon">🎓</div>
+    <div class="brand-text">
+      <h1>Smart <span>Attendance</span> Management</h1>
+      <p>Automated Face Recognition · Manual Override</p>
+    </div>
+  </div>
+  <div class="hclock">
+    <strong id="clkTime">—</strong><br/>
+    <span id="clkDate">—</span>
+  </div>
+</header>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-btn active" onclick="switchTab('scan',this)">
+    <span class="nav-pip" style="background:var(--green)"></span>Face Scanner
+  </button>
+  <button class="nav-btn" onclick="switchTab('manage',this);loadManage();">
+    <span class="nav-pip" style="background:var(--blue)"></span>Manage Attendance
+  </button>
+  <button class="nav-btn" onclick="switchTab('add',this)">
+    <span class="nav-pip" style="background:var(--purple)"></span>Add Student
+  </button>
+  <button class="nav-btn" onclick="switchTab('students',this);loadStudents();">
+    <span class="nav-pip" style="background:var(--amber)"></span>Students
+  </button>
+</div>
+
+<!-- ═══ SCAN PANEL ═══ -->
+<div class="panel active" id="panel-scan">
+  <div class="stats-row" id="statsRow">
+    <div class="scard"><div class="scard-icon blue">👥</div><div class="scard-info"><div class="scard-val blue" id="st-total">—</div><div class="scard-label">Total Students</div></div></div>
+    <div class="scard"><div class="scard-icon green">✓</div><div class="scard-info"><div class="scard-val green" id="st-present">—</div><div class="scard-label">Present Today</div></div></div>
+    <div class="scard"><div class="scard-icon red">✗</div><div class="scard-info"><div class="scard-val red" id="st-absent">—</div><div class="scard-label">Absent Today</div></div></div>
+    <div class="scard"><div class="scard-icon amber">◌</div><div class="scard-info"><div class="scard-val amber" id="st-nm">—</div><div class="scard-label">Not Marked</div></div></div>
+  </div>
+
+  <div class="scan-grid">
+    <div>
+      <div class="cam-wrap">
+        <div class="cam-idle" id="camIdle">
+          <div class="ci">📷</div>
+          <p>Click <strong>Start Scanner</strong> to begin</p>
+        </div>
+        <video id="video" autoplay playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div class="live-pill" id="livePill"><div class="blink"></div>LIVE</div>
+      </div>
+    </div>
+
+    <div class="scan-side">
+      <button class="btn btn-blue" id="btnStart" onclick="startScan()">▶ Start Scanner</button>
+      <button class="btn btn-red" id="btnStop" onclick="stopScan()" disabled>■ Stop Scanner</button>
+
+      <div class="sec-label" style="margin-top:4px">Activity Log</div>
+      <div class="log-box" id="logBox">
+        <div class="log-item info">System ready. Press Start Scanner.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MANAGE ATTENDANCE PANEL ═══ -->
+<div class="panel" id="panel-manage">
+  <div class="tbl-head">
+    <h2>Today's Attendance Sheet</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" style="padding:8px 16px;font-size:12px" onclick="loadManage()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filterTable('all',this)">All</button>
+    <button class="filter-btn" onclick="filterTable('Present',this)">Present</button>
+    <button class="filter-btn" onclick="filterTable('Absent',this)">Absent</button>
+    <button class="filter-btn" onclick="filterTable('Not Marked',this)">Not Marked</button>
+  </div>
+
+  <div id="manageContent">
+    <div class="empty"><div class="ei">📋</div><p>Loading attendance...</p></div>
+  </div>
+</div>
+
+<!-- ═══ ADD STUDENT PANEL ═══ -->
+<div class="panel" id="panel-add">
+  <div class="add-grid">
+    <div>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="addName" placeholder="e.g. Rahul Sharma"/>
+      </div>
+      <div class="field">
+        <label>Roll No. / ID (optional)</label>
+        <input type="text" id="addRoll" placeholder="e.g. CS-101"/>
+      </div>
+
+      <div class="sec-label">Capture Photo</div>
+      <div class="cam-btns" style="margin-top:8px">
+        <button class="btn btn-ghost btn-sm" onclick="startAddCam()" id="btnAddCam">📷 Open Camera</button>
+        <button class="btn btn-blue btn-sm" onclick="captureSnap()" id="btnSnap" disabled>⊙ Snap Photo</button>
+        <button class="btn btn-ghost btn-sm" onclick="stopAddCam()" id="btnStopAdd" disabled>✕</button>
+      </div>
+
+      <div class="field">
+        <label>Or Upload Photo</label>
+        <input type="file" id="fileUp" accept="image/*" onchange="handleUpload(event)"
+          style="background:var(--s1);border:1px solid var(--border);border-radius:8px;
+          padding:10px 14px;color:var(--text);font-family:var(--font);font-size:13px;cursor:pointer;"/>
+      </div>
+
+      <button class="btn btn-green" onclick="submitStudent()" style="width:100%;margin-top:8px">
+        ✓ Enroll Student
+      </button>
+    </div>
+
+    <div>
+      <div class="sec-label" style="margin-bottom:10px">Photo Preview</div>
+      <div class="preview-zone" onclick="document.getElementById('fileUp').click()">
+        <video id="pv-video" autoplay playsinline></video>
+        <img id="pv-img" alt="preview"/>
+        <div id="pvHint">
+          <div class="pv-icon">🧑‍🎓</div>
+          <div class="pv-hint">Live preview or click to upload</div>
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--sub);margin-top:10px;line-height:1.8">
+        ✓ Clear frontal face, good lighting<br/>
+        ✓ No sunglasses or face coverings<br/>
+        ✓ One person per photo
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STUDENTS PANEL ═══ -->
+<div class="panel" id="panel-students">
+  <div class="tbl-head">
+    <h2>Enrolled Students</h2>
+    <button class="btn btn-ghost" style="padding:8px 16px;font-size:12px" onclick="loadStudents()">↻ Refresh</button>
+  </div>
+  <div id="stuContent">
+    <div class="empty"><div class="ei">👥</div><p>Loading...</p></div>
+  </div>
+</div>
+</div><!-- /wrap -->
+
+<!-- TOASTS -->
+<div class="toast success" id="toastOk"><span id="toastOkMsg"></span></div>
+<div class="toast error"   id="toastErr"><span id="toastErrMsg"></span></div>
+
+<script>
+// ── clock ──────────────────────────────────────────────────────────────────
+function tick(){
+  const n=new Date();
+  document.getElementById('clkTime').textContent=
+    n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('clkDate').textContent=
+    n.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+tick(); setInterval(tick,1000);
+
+// ── tabs ───────────────────────────────────────────────────────────────────
+function switchTab(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── toasts ─────────────────────────────────────────────────────────────────
+function toast(msg,type='success'){
+  const el=document.getElementById(type==='success'?'toastOk':'toastErr');
+  const sp=document.getElementById(type==='success'?'toastOkMsg':'toastErrMsg');
+  sp.textContent=(type==='success'?'✓ ':' ✕ ')+msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+// ── stats ──────────────────────────────────────────────────────────────────
+async function loadStats(){
+  const d=await fetch('/stats').then(r=>r.json());
+  document.getElementById('st-total').textContent=d.total;
+  document.getElementById('st-present').textContent=d.present;
+  document.getElementById('st-absent').textContent=d.absent;
+  document.getElementById('st-nm').textContent=d.not_marked;
+}
+loadStats();
+
+// ── SCANNER ────────────────────────────────────────────────────────────────
+let scanLoop=null, vidStream=null, markedSet=new Set();
+
+async function startScan(){
+  try{
+    vidStream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});
+    const v=document.getElementById('video');
+    v.srcObject=vidStream; v.style.display='block';
+    document.getElementById('camIdle').style.display='none';
+    document.getElementById('livePill').classList.add('on');
+    document.getElementById('btnStart').disabled=true;
+    document.getElementById('btnStop').disabled=false;
+    addLog('Scanner started — watching for faces…','info');
+    scanLoop=setInterval(doScan,1600);
+  }catch(e){addLog('Camera error: '+e.message,'err');}
+}
+
+function stopScan(){
+  clearInterval(scanLoop);
+  if(vidStream){vidStream.getTracks().forEach(t=>t.stop());vidStream=null;}
+  const v=document.getElementById('video');
+  v.style.display='none'; v.srcObject=null;
+  document.getElementById('camIdle').style.display='flex';
+  document.getElementById('livePill').classList.remove('on');
+  document.getElementById('btnStart').disabled=false;
+  document.getElementById('btnStop').disabled=true;
+  const oc=document.getElementById('overlay');
+  oc.getContext('2d').clearRect(0,0,oc.width,oc.height);
+  addLog('Scanner stopped.','info');
+}
+
+async function doScan(){
+  const v=document.getElementById('video');
+  if(!v||v.readyState<2)return;
+  const c=document.createElement('canvas');
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  const img=c.toDataURL('image/jpeg',.8);
+  try{
+    const res=await fetch('/scan_frame',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({image:img})
+    });
+    const data=await res.json();
+    drawBoxes(data.faces);
+    if(data.newly_marked?.length){
+      data.newly_marked.forEach(n=>{
+        addLog('✓ '+n+' marked Present (Face Scan)','ok');
+        markedSet.add(n);
+      });
+      loadStats();
+    }
+  }catch(e){console.error(e);}
+}
+
+function drawBoxes(faces){
+  const v=document.getElementById('video');
+  const oc=document.getElementById('overlay');
+  const ow=v.offsetWidth, oh=v.offsetHeight;
+  oc.width=ow; oc.height=oh;
+  const ctx=oc.getContext('2d');
+  ctx.clearRect(0,0,ow,oh);
+  const sx=ow/v.videoWidth, sy=oh/v.videoHeight;
+  faces.forEach(f=>{
+    const {top,right,bottom,left}=f.box;
+    const x=ow-right*sx, y=top*sy, w=(right-left)*sx, h=(bottom-top)*sy;
+    const col=f.status==='unknown'?'#f75555':f.status==='absent'?'#f7a825':'#22d08a';
+    ctx.strokeStyle=col; ctx.lineWidth=2.5;
+    ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle=col; ctx.fillRect(x,y+h,w,24);
+    ctx.fillStyle='#000'; ctx.font='bold 12px "Plus Jakarta Sans",sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText(f.name,x+w/2,y+h+15);
+  });
+}
+
+function addLog(msg,type){
+  const lb=document.getElementById('logBox');
+  const el=document.createElement('div');
+  el.className='log-item '+type;
+  const t=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  el.textContent='['+t+'] '+msg;
+  lb.prepend(el);
+  while(lb.children.length>25)lb.removeChild(lb.lastChild);
+}
+
+// ── MANAGE ATTENDANCE ──────────────────────────────────────────────────────
+let allRows=[];
+
+async function loadManage(){
+  const data=await fetch('/attendance_full').then(r=>r.json());
+  allRows=data;
+  renderTable(data);
+  loadStats();
+}
+
+function renderTable(rows){
+  const el=document.getElementById('manageContent');
+  if(!rows.length){
+    el.innerHTML='<div class="empty"><div class="ei">📋</div><p>No students enrolled yet.</p></div>';
+    return;
+  }
+  el.innerHTML=`
+  <table class="att-table" id="attTable">
+    <thead><tr>
+      <th>#</th><th>Student</th><th>Time</th>
+      <th>Status</th><th>Method</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    ${rows.map((r,i)=>{
+      const st=r.Status;
+      const badgeCls=st==='Present'?'present':st==='Absent'?'absent':'notmarked';
+      const methCls=r.Method==='Face Scan'?'scan':r.Method==='Manual'?'manual':'';
+      const canPresent=st!=='Present';
+      const canAbsent=st!=='Absent';
+      return `
+      <tr data-status="${st}">
+        <td style="color:var(--sub);font-family:var(--mono)">${i+1}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="av">${r.Name.charAt(0).toUpperCase()}</div>
+            <span style="font-weight:600">${r.Name}</span>
+          </div>
+        </td>
+        <td style="font-family:var(--mono);color:var(--sub);font-size:12px">${r.Time}</td>
+        <td><span class="badge ${badgeCls}" id="badge-${i}">${st}</span></td>
+        <td><span class="method-tag ${methCls}">${r.Method}</span></td>
+        <td>
+          <div class="action-wrap">
+            ${canPresent?`<button class="act-btn act-present" onclick="markManual('${r.Name}','Present',${i})">✓ Present</button>`:''}
+            ${canAbsent?`<button class="act-btn act-absent" onclick="markManual('${r.Name}','Absent',${i})">✗ Absent</button>`:''}
+            ${!canPresent&&!canAbsent?'<span style="color:var(--dim);font-size:11px">—</span>':''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function markManual(name,status,idx){
+  const res=await fetch('/mark_manual',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,status})
+  });
+  const data=await res.json();
+  if(data.success){
+    toast(name+' marked '+status);
+    await loadManage();
+    // re-apply active filter
+    const activeFilter=document.querySelector('.filter-btn.active');
+    if(activeFilter){
+      const f=activeFilter.textContent.trim();
+      if(f!=='All') filterTable(f,activeFilter);
+    }
+  } else {
+    toast(data.message,'error');
+  }
+}
+
+function filterTable(val,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const rows=document.querySelectorAll('#attTable tbody tr');
+  rows.forEach(tr=>{
+    const st=tr.getAttribute('data-status');
+    tr.classList.toggle('hidden-row', val!=='all' && st!==val);
+  });
+}
+
+// ── ADD STUDENT ─────────────────────────────────────────────────────────────
+let addStream=null, snapData=null;
+
+async function startAddCam(){
+  try{
+    addStream=await navigator.mediaDevices.getUserMedia({video:true});
+    const pv=document.getElementById('pv-video');
+    pv.srcObject=addStream; pv.style.display='block';
+    document.getElementById('pvHint').style.display='none';
+    document.getElementById('btnSnap').disabled=false;
+    document.getElementById('btnStopAdd').disabled=false;
+    document.getElementById('btnAddCam').disabled=true;
+  }catch(e){toast('Camera error: '+e.message,'error');}
+}
+function stopAddCam(){
+  if(addStream){addStream.getTracks().forEach(t=>t.stop());addStream=null;}
+  document.getElementById('pv-video').style.display='none';
+  document.getElementById('pvHint').style.display='block';
+  document.getElementById('btnSnap').disabled=true;
+  document.getElementById('btnStopAdd').disabled=true;
+  document.getElementById('btnAddCam').disabled=false;
+}
+function captureSnap(){
+  const pv=document.getElementById('pv-video');
+  const c=document.createElement('canvas');
+  c.width=pv.videoWidth; c.height=pv.videoHeight;
+  const ctx=c.getContext('2d');
+  ctx.translate(c.width,0); ctx.scale(-1,1);
+  ctx.drawImage(pv,0,0);
+  snapData=c.toDataURL('image/jpeg');
+  const im=document.getElementById('pv-img');
+  im.src=snapData; im.style.display='block';
+  pv.style.display='none';
+  document.getElementById('pvHint').style.display='none';
+  stopAddCam();
+  toast('Photo captured!');
+}
+function handleUpload(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    snapData=ev.target.result;
+    const im=document.getElementById('pv-img');
+    im.src=snapData; im.style.display='block';
+    document.getElementById('pvHint').style.display='none';
+    document.getElementById('pv-video').style.display='none';
+  };
+  r.readAsDataURL(f);
+}
+async function submitStudent(){
+  const name=document.getElementById('addName').value.trim();
+  if(!name){toast('Please enter student name','error');return;}
+  if(!snapData){toast('Please capture or upload a photo','error');return;}
+  const res=await fetch('/add_student',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,image:snapData})
+  });
+  const data=await res.json();
+  if(data.success){
+    toast(data.message);
+    document.getElementById('addName').value='';
+    document.getElementById('addRoll').value='';
+    snapData=null;
+    document.getElementById('pv-img').style.display='none';
+    document.getElementById('pv-img').src='';
+    document.getElementById('pvHint').style.display='block';
+    loadStats();
+  } else {
+    toast(data.message,'error');
+  }
+}
+
+// ── STUDENTS ───────────────────────────────────────────────────────────────
+async function loadStudents(){
+  const data=await fetch('/students').then(r=>r.json());
+  const el=document.getElementById('stuContent');
+  if(!data.length){
+    el.innerHTML='<div class="empty"><div class="ei">👥</div><p>No students enrolled yet.</p></div>';
+    return;
+  }
+  el.innerHTML=`<div class="stu-grid">${data.map(n=>`
+    <div class="stu-card">
+      <button class="del-btn" onclick="deleteStu('${n}',event)">✕</button>
+      <div class="stu-av">${n.charAt(0).toUpperCase()}</div>
+      <div class="stu-name">${n}</div>
+    </div>`).join('')}</div>`;
+}
+async function deleteStu(name,e){
+  e.stopPropagation();
+  if(!confirm('Remove '+name+' from system?'))return;
+  const res=await fetch('/delete_student',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name})
+  });
+  const data=await res.json();
+  if(data.success){toast(name+' removed');loadStudents();loadStats();}
+  else toast(data.message,'error');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Attendance History — {{ batch.name }}{% endblock %}
+
+{% block extra_styles %}
+.breadcrumb{font-size:12px;color:var(--sub);margin-bottom:10px;}
+.breadcrumb a{color:var(--sub);}
+.breadcrumb a:hover{color:var(--text);}
+.page-header{margin-bottom:28px;}
+.page-header h2{font-size:24px;font-weight:800;letter-spacing:-.4px;}
+.page-header p{color:var(--sub);font-size:13px;margin-top:4px;}
+.header-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.header-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+
+.btn{padding:9px 18px;border-radius:9px;border:none;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:6px;text-decoration:none;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--sub);}
+.btn-ghost:hover{border-color:var(--text);color:var(--text);}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-sm{padding:5px 11px;font-size:11px;}
+
+.layout{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start;}
+@media(max-width:680px){.layout{grid-template-columns:1fr;}}
+
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+.stat-card .label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);}
+.stat-card .value{font-size:22px;font-weight:800;margin-top:4px;}
+.value.green{color:var(--green);}
+.value.red{color:var(--red);}
+.value.blue{color:var(--blue);}
+.value.amber{color:var(--amber);}
+
+.date-list{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.date-list-header{padding:11px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);border-bottom:1px solid var(--border);background:var(--s2);}
+.date-item{display:block;padding:9px 14px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--border);text-decoration:none;transition:background .15s;}
+.date-item:last-child{border-bottom:none;}
+.date-item:hover{background:var(--s2);color:var(--text);}
+.date-item.active{background:rgba(79,142,247,0.1);color:var(--blue);font-weight:700;}
+
+.table-wrap{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);border-bottom:1px solid var(--border);background:var(--s2);}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--s2);}
+td{padding:11px 14px;font-size:13px;vertical-align:middle;}
+.student-photo{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid var(--border);}
+.student-photo-ph{width:30px;height:30px;border-radius:50%;background:var(--s3);display:inline-flex;align-items:center;justify-content:center;font-size:12px;}
+.roll-badge{font-family:var(--mono);font-size:11px;background:var(--s3);border:1px solid var(--border);padding:2px 7px;border-radius:5px;color:var(--sub);}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-present{background:rgba(34,208,138,0.15);color:var(--green);}
+.badge-absent{background:rgba(247,85,85,0.12);color:var(--red);}
+.badge-none{background:var(--s3);color:var(--sub);}
+.edit-btns{display:flex;gap:5px;}
+.btn-p{background:rgba(34,208,138,0.12);border:1px solid rgba(34,208,138,0.3);color:var(--green);padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;}
+.btn-p:hover{background:rgba(34,208,138,0.25);}
+.btn-a{background:rgba(247,85,85,0.1);border:1px solid rgba(247,85,85,0.25);color:var(--red);padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;}
+.btn-a:hover{background:rgba(247,85,85,0.2);}
+.name-link{color:var(--text);text-decoration:none;font-weight:600;}
+.name-link:hover{color:var(--blue);}
+.method-tag{font-size:10px;color:var(--dim);font-family:var(--mono);}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:11px 18px;font-size:13px;font-weight:600;z-index:999;opacity:0;transform:translateY(10px);transition:all .3s;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.success{border-color:rgba(34,208,138,0.4);color:var(--green);}
+.toast.error{border-color:rgba(247,85,85,0.4);color:var(--red);}
+.empty{text-align:center;padding:40px;color:var(--sub);}
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="breadcrumb">
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a> ›
+    <a href="{{ url_for('batches.batch_detail', batch_id=batch.id) }}">{{ batch.name }}</a> ›
+    History
+  </div>
+
+  <div class="page-header">
+    <div class="header-row">
+      <div>
+        <h2>📅 Attendance History</h2>
+        <p>{{ batch.name }} · {{ batch.subject or 'No subject' }}</p>
+      </div>
+      <div class="header-actions">
+        <a href="{{ url_for('attendance.take_attendance', batch_id=batch.id) }}" class="btn btn-ghost">📋 Take Attendance</a>
+        <a href="{{ url_for('attendance.report',          batch_id=batch.id) }}" class="btn btn-ghost">📊 Report</a>
+      </div>
+    </div>
+  </div>
+
+  {% if not dates %}
+  <div style="text-align:center;padding:80px 20px;color:var(--sub);">
+    <div style="font-size:48px;margin-bottom:16px;">📭</div>
+    <p>No attendance records yet.</p>
+    <a href="{{ url_for('attendance.take_attendance', batch_id=batch.id) }}" class="btn btn-blue" style="margin-top:20px;">Take Attendance Now</a>
+  </div>
+  {% else %}
+
+  <div class="layout">
+    <!-- Date sidebar -->
+    <div class="date-list">
+      <div class="date-list-header">Select Date</div>
+      {% for d in dates %}
+      <a class="date-item {% if d == selected_date %}active{% endif %}"
+         href="{{ url_for('attendance.history', batch_id=batch.id, date=d.strftime('%Y-%m-%d')) }}">
+        {{ d.strftime('%d %b %Y') }}
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Main panel -->
+    <div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="label">Total</div><div class="value blue">{{ students|length }}</div></div>
+        <div class="stat-card"><div class="label">Present</div><div class="value green">{{ present }}</div></div>
+        <div class="stat-card"><div class="label">Absent</div><div class="value red">{{ absent }}</div></div>
+        <div class="stat-card">
+          <div class="label">Attendance %</div>
+          <div class="value amber">{% if students|length %}{{ ((present/students|length)*100)|round(1) }}%{% else %}—{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Photo</th><th>Name</th><th>Roll No.</th><th>Status</th><th>Time</th><th>Method</th><th>Edit</th></tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            {% set rec = att_map.get(s.id) %}
+            <tr id="row-{{ s.id }}">
+              <td>
+                {% if s.photo_path %}<img src="{{ url_for('static', filename=s.photo_path) }}" class="student-photo"/>
+                {% else %}<span class="student-photo-ph">👤</span>{% endif %}
+              </td>
+              <td><a href="{{ url_for('students.profile', student_id=s.id) }}" class="name-link">{{ s.name }}</a></td>
+              <td><span class="roll-badge">{{ s.roll_no }}</span></td>
+              <td id="badge-{{ s.id }}">
+                {% if rec %}
+                  {% if rec.status == 'Present' %}<span class="badge badge-present">✓ Present</span>
+                  {% else %}<span class="badge badge-absent">✗ Absent</span>{% endif %}
+                {% else %}<span class="badge badge-none">— Not Marked</span>{% endif %}
+              </td>
+              <td style="font-size:12px;color:var(--sub);" id="time-{{ s.id }}">
+                {{ rec.time.strftime('%H:%M:%S') if rec and rec.time else '—' }}
+              </td>
+              <td><span class="method-tag">{{ rec.method if rec else '—' }}</span></td>
+              <td>
+                <div class="edit-btns">
+                  <button class="btn-p" onclick="editRecord({{ s.id }}, 'Present')">✓ P</button>
+                  <button class="btn-a" onclick="editRecord({{ s.id }}, 'Absent')">✗ A</button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="toast" id="toast"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const BATCH_ID    = {{ batch.id }};
+const DATE_STR    = "{{ selected_date.strftime('%Y-%m-%d') if selected_date else '' }}";
+const EDIT_URL    = `/batches/${BATCH_ID}/attendance/edit_record`;
+
+async function editRecord(studentId, newStatus) {
+  try {
+    const res  = await fetch(EDIT_URL, {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({ student_id: studentId, date: DATE_STR, status: newStatus }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      // Update badge in DOM without page reload
+      const badge = document.getElementById('badge-' + studentId);
+      if (newStatus === 'Present') {
+        badge.innerHTML = '<span class="badge badge-present">✓ Present</span>';
+      } else {
+        badge.innerHTML = '<span class="badge badge-absent">✗ Absent</span>';
+      }
+      const timeEl = document.getElementById('time-' + studentId);
+      if (timeEl) timeEl.textContent = new Date().toLocaleTimeString();
+      showToast(`Marked ${newStatus}`, 'success');
+    } else {
+      showToast(data.message || 'Error', 'error');
+    }
+  } catch(e) {
+    showToast('Network error', 'error');
+  }
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+{% endblock %}

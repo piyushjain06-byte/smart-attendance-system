@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} — Profile{% endblock %}
+
+{% block extra_styles %}
+.breadcrumb{font-size:12px;color:var(--sub);margin-bottom:10px;}
+.breadcrumb a{color:var(--sub);}
+.breadcrumb a:hover{color:var(--text);}
+
+/* ── Profile header ── */
+.profile-header{display:flex;align-items:center;gap:24px;margin-bottom:32px;flex-wrap:wrap;}
+.profile-photo{width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid var(--blue);flex-shrink:0;}
+.profile-photo-placeholder{width:90px;height:90px;border-radius:50%;background:var(--s2);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:36px;flex-shrink:0;}
+.profile-info h2{font-size:22px;font-weight:800;letter-spacing:-.3px;margin-bottom:4px;}
+.profile-info .meta{font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;}
+.profile-info .meta span{display:flex;align-items:center;gap:5px;}
+.header-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;}
+
+/* ── Buttons ── */
+.btn{padding:9px 18px;border-radius:9px;border:none;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:6px;text-decoration:none;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--sub);}
+.btn-ghost:hover{border-color:var(--text);color:var(--text);}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-present{background:rgba(34,208,138,0.15);border:1px solid rgba(34,208,138,0.4);color:var(--green);font-size:11px;padding:4px 10px;border-radius:6px;}
+.btn-absent{background:rgba(247,85,85,0.12);border:1px solid rgba(247,85,85,0.3);color:var(--red);font-size:11px;padding:4px 10px;border-radius:6px;}
+
+/* ── Stats ── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-bottom:28px;}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.stat-card .label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);}
+.stat-card .value{font-size:26px;font-weight:800;margin-top:4px;}
+.value.blue{color:var(--blue);}
+.value.green{color:var(--green);}
+.value.red{color:var(--red);}
+.value.amber{color:var(--amber);}
+
+/* ── Progress ── */
+.progress-section{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:24px;}
+.progress-section h3{font-size:14px;font-weight:700;margin-bottom:14px;}
+.progress-bar-wrap{display:flex;align-items:center;gap:14px;}
+.progress-bar{flex:1;height:10px;background:var(--s3);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:99px;transition:width .6s ease;}
+.fill-green{background:linear-gradient(90deg,#22d08a,#16a36e);}
+.fill-amber{background:linear-gradient(90deg,#f7a825,#d4871a);}
+.fill-red{background:linear-gradient(90deg,#f75555,#c73d3d);}
+.progress-pct{font-size:18px;font-weight:800;min-width:52px;text-align:right;}
+.flag-warn{margin-top:10px;font-size:12px;color:var(--amber);display:flex;align-items:center;gap:6px;}
+.flag-good{margin-top:10px;font-size:12px;color:var(--green);display:flex;align-items:center;gap:6px;}
+
+/* ── Calendar heatmap ── */
+.calendar-section{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:24px;}
+.calendar-section h3{font-size:14px;font-weight:700;margin-bottom:16px;}
+.cal-grid{display:flex;flex-wrap:wrap;gap:5px;}
+.cal-day{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;cursor:pointer;position:relative;transition:transform .1s;}
+.cal-day:hover{transform:scale(1.15);}
+.cal-day.present{background:rgba(34,208,138,0.25);border:1px solid rgba(34,208,138,0.5);color:var(--green);}
+.cal-day.absent{background:rgba(247,85,85,0.2);border:1px solid rgba(247,85,85,0.4);color:var(--red);}
+.cal-day.none{background:var(--s2);border:1px solid var(--border);color:var(--dim);}
+.cal-legend{display:flex;align-items:center;gap:14px;margin-top:12px;font-size:11px;color:var(--sub);}
+.cal-legend span{display:flex;align-items:center;gap:5px;}
+.dot{width:10px;height:10px;border-radius:3px;}
+.dot-green{background:rgba(34,208,138,0.4);}
+.dot-red{background:rgba(247,85,85,0.3);}
+.dot-gray{background:var(--s3);}
+
+/* ── Monthly breakdown ── */
+.monthly-section{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:24px;}
+.monthly-section h3{font-size:14px;font-weight:700;margin-bottom:16px;}
+.monthly-list{display:flex;flex-direction:column;gap:10px;}
+.monthly-row{display:flex;align-items:center;gap:12px;}
+.month-label{font-size:12px;font-weight:600;width:90px;flex-shrink:0;}
+.month-bar-wrap{flex:1;height:8px;background:var(--s3);border-radius:99px;overflow:hidden;position:relative;}
+.month-bar-present{height:100%;background:var(--green);border-radius:99px;float:left;}
+.month-bar-absent{height:100%;background:var(--red);border-radius:99px;float:left;}
+.month-counts{font-size:11px;color:var(--sub);min-width:80px;text-align:right;}
+
+/* ── Records table ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.section-header h3{font-size:14px;font-weight:700;}
+.table-wrap{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);border-bottom:1px solid var(--border);background:var(--s2);}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--s2);}
+td{padding:10px 14px;font-size:13px;vertical-align:middle;}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-present{background:rgba(34,208,138,0.15);color:var(--green);}
+.badge-absent{background:rgba(247,85,85,0.12);color:var(--red);}
+.edit-cell{display:flex;gap:6px;align-items:center;}
+
+/* ── Modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--s2);border:1px solid var(--border);border-radius:18px;padding:28px;width:100%;max-width:380px;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.modal-header h3{font-size:16px;font-weight:700;}
+.modal-close{background:transparent;border:none;color:var(--sub);font-size:18px;cursor:pointer;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.field input,.field select{width:100%;padding:10px 12px;background:var(--s3);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:var(--font);font-size:13px;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--blue);}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+
+  <div class="breadcrumb">
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a> ›
+    <a href="{{ url_for('batches.batch_detail', batch_id=batch.id) }}">{{ batch.name }}</a> ›
+    {{ student.name }}
+  </div>
+
+  <!-- Profile header -->
+  <div class="profile-header">
+    {% if student.photo_path %}
+      <img src="{{ url_for('static', filename=student.photo_path) }}" class="profile-photo"/>
+    {% else %}
+      <div class="profile-photo-placeholder">👤</div>
+    {% endif %}
+    <div class="profile-info">
+      <h2>{{ student.name }}</h2>
+      <div class="meta">
+        <span>🎫 {{ student.roll_no }}</span>
+        {% if student.email %}<span>✉ {{ student.email }}</span>{% endif %}
+        <span>📚 {{ batch.name }}</span>
+        <span>📅 Enrolled {{ student.enrolled_at.strftime('%d %b %Y') }}</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="{{ url_for('batches.batch_detail', batch_id=batch.id) }}" class="btn btn-ghost">← Back</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card"><div class="label">Classes Taken</div><div class="value blue">{{ total_days }}</div></div>
+    <div class="stat-card"><div class="label">Present</div><div class="value green">{{ present_days }}</div></div>
+    <div class="stat-card"><div class="label">Absent</div><div class="value red">{{ absent_days }}</div></div>
+    <div class="stat-card">
+      <div class="label">Attendance %</div>
+      <div class="value {% if percentage is none %}blue{% elif percentage >= threshold %}green{% elif percentage >= 60 %}amber{% else %}red{% endif %}">
+        {{ percentage if percentage is not none else '—' }}{% if percentage is not none %}%{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  {% if percentage is not none %}
+  {% set color = 'green' if percentage >= threshold else ('amber' if percentage >= 60 else 'red') %}
+  <div class="progress-section">
+    <h3>Overall Attendance</h3>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar">
+        <div class="progress-fill fill-{{ color }}" style="width:{{ percentage }}%"></div>
+      </div>
+      <span class="progress-pct" style="color:var(--{{ color }});">{{ percentage }}%</span>
+    </div>
+    {% if percentage < threshold %}
+    <div class="flag-warn">⚠️ Below {{ threshold }}% threshold — needs attention</div>
+    {% else %}
+    <div class="flag-good">✅ Above {{ threshold }}% threshold — attendance is good</div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Calendar heatmap -->
+  {% if records %}
+  <div class="calendar-section">
+    <h3>Attendance Calendar</h3>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <span><div class="dot dot-green"></div> Present</span>
+      <span><div class="dot dot-red"></div> Absent</span>
+      <span><div class="dot dot-gray"></div> Not recorded</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Monthly breakdown -->
+  {% if monthly %}
+  <div class="monthly-section">
+    <h3>Monthly Breakdown</h3>
+    <div class="monthly-list">
+      {% for month, counts in monthly.items() %}
+      {% set total_m = counts.present + counts.absent %}
+      <div class="monthly-row">
+        <span class="month-label">{{ month }}</span>
+        <div class="month-bar-wrap">
+          {% if total_m > 0 %}
+          <div class="month-bar-present" style="width:{{ (counts.present / total_m * 100) | round }}%"></div>
+          <div class="month-bar-absent"  style="width:{{ (counts.absent  / total_m * 100) | round }}%"></div>
+          {% endif %}
+        </div>
+        <span class="month-counts">
+          <span style="color:var(--green)">{{ counts.present }}P</span> /
+          <span style="color:var(--red)">{{ counts.absent }}A</span>
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Attendance records table -->
+  <div class="section-header">
+    <h3>All Attendance Records</h3>
+    <button class="btn btn-ghost btn-sm" onclick="openModal('addRecordModal')">+ Add Record</button>
+  </div>
+
+  <div class="table-wrap">
+    {% if records %}
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Status</th><th>Time</th><th>Method</th><th>Edit</th></tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td style="font-weight:600;">{{ r.date.strftime('%d %b %Y') }}</td>
+          <td>
+            {% if r.status == 'Present' %}
+              <span class="badge badge-present">✓ Present</span>
+            {% else %}
+              <span class="badge badge-absent">✗ Absent</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--sub);font-size:12px;">{{ r.time.strftime('%H:%M:%S') if r.time else '—' }}</td>
+          <td style="color:var(--sub);font-size:12px;">{{ r.method or '—' }}</td>
+          <td>
+            <div class="edit-cell">
+              <button class="btn-present"
+                onclick="quickEdit('{{ r.date.strftime('%Y-%m-%d') }}', 'Present')">✓ P</button>
+              <button class="btn-absent"
+                onclick="quickEdit('{{ r.date.strftime('%Y-%m-%d') }}', 'Absent')">✗ A</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--sub);font-size:13px;">No attendance records yet.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Quick edit form (hidden, submitted by JS) -->
+<form method="POST" action="{{ url_for('students.edit_attendance', student_id=student.id) }}"
+      id="quickEditForm" style="display:none;">
+  <input type="hidden" name="date"   id="quickEditDate"/>
+  <input type="hidden" name="status" id="quickEditStatus"/>
+</form>
+
+<!-- Add Record Modal -->
+<div class="modal-overlay" id="addRecordModal" onclick="closeModal('addRecordModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Add / Edit Attendance Record</h3>
+      <button class="modal-close" onclick="closeModal('addRecordModal')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('students.edit_attendance', student_id=student.id) }}">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" name="date" required max="{{ today.strftime('%Y-%m-%d') if today else '' }}"/>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select name="status">
+          <option value="Present">Present</option>
+          <option value="Absent">Absent</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('addRecordModal')">Cancel</button>
+        <button type="submit" class="btn btn-blue">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Calendar heatmap ───────────────────────────────────────────────────────────
+const calData = {{ calendar_data | tojson }};
+const grid    = document.getElementById('calGrid');
+
+if (grid) {
+  const dates = Object.keys(calData).sort();
+  if (dates.length > 0) {
+    const start = new Date(dates[0]);
+    const end   = new Date(dates[dates.length - 1]);
+    let   cur   = new Date(start);
+    cur.setDate(1);  // start from 1st of first month
+
+    while (cur <= end) {
+      const key    = cur.toISOString().slice(0, 10);
+      const status = calData[key];
+      const cls    = status === 'Present' ? 'present' : status === 'Absent' ? 'absent' : 'none';
+      const label  = cur.getDate();
+      const title  = `${cur.toDateString()}: ${status || 'No record'}`;
+
+      const div = document.createElement('div');
+      div.className = `cal-day ${cls}`;
+      div.textContent = label;
+      div.title = title;
+      grid.appendChild(div);
+
+      cur.setDate(cur.getDate() + 1);
+    }
+  }
+}
+
+// ── Quick edit ─────────────────────────────────────────────────────────────────
+function quickEdit(dateStr, status) {
+  document.getElementById('quickEditDate').value   = dateStr;
+  document.getElementById('quickEditStatus').value = status;
+  if (confirm(`Mark ${status} for ${dateStr}?`)) {
+    document.getElementById('quickEditForm').submit();
+  }
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape')
+    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+});
+
+// Set today's date as default in add record modal
+const dateInput = document.querySelector('#addRecordModal input[type=date]');
+if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+</script>
+{% endblock %}

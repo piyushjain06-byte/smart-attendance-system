@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>{% block title %}Smart Attendance{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:     #05050d;
+  --s1:     #0d0d1a;
+  --s2:     #13131f;
+  --s3:     #1a1a2e;
+  --border: rgba(255,255,255,0.07);
+  --text:   #eeeef5;
+  --sub:    #8888a8;
+  --blue:   #4f8ef7;
+  --green:  #22d08a;
+  --red:    #f75555;
+  --amber:  #f7a825;
+  --purple: #a78bfa;
+  --font:   'Plus Jakarta Sans', sans-serif;
+  --mono:   'JetBrains Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(79,142,247,0.05) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;z-index:0;}
+
+a{color:var(--blue);text-decoration:none;}
+a:hover{text-decoration:underline;}
+
+/* ── Flash messages ── */
+.flashes{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:10px;max-width:360px;}
+.flash{padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid;}
+.flash.success{background:rgba(34,208,138,0.12);border-color:rgba(34,208,138,0.3);color:var(--green);}
+.flash.danger {background:rgba(247,85,85,0.12); border-color:rgba(247,85,85,0.3); color:var(--red);}
+.flash.warning{background:rgba(247,168,37,0.12);border-color:rgba(247,168,37,0.3);color:var(--amber);}
+.flash.info   {background:rgba(79,142,247,0.12); border-color:rgba(79,142,247,0.3); color:var(--blue);}
+
+/* ── Navbar (shown when logged in) ── */
+nav.topnav{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);background:rgba(13,13,26,0.8);backdrop-filter:blur(12px);}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 18px rgba(79,142,247,0.3);}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:-0.3px;}
+.brand-name span{color:var(--blue);}
+.nav-right{display:flex;align-items:center;gap:20px;}
+.nav-user{font-size:13px;color:var(--sub);}
+.nav-user strong{color:var(--text);}
+.btn-logout{padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--sub);font-size:13px;font-family:var(--font);cursor:pointer;transition:all .18s;}
+.btn-logout:hover{border-color:var(--red);color:var(--red);}
+
+.wrap{max-width:1200px;margin:0 auto;padding:32px 28px;position:relative;z-index:1;}
+
+{% block extra_styles %}{% endblock %}
+</style>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes">
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% if current_user.is_authenticated %}
+<nav class="topnav">
+  <a class="brand" href="{{ url_for('main.dashboard') }}" style="text-decoration:none;color:inherit;">
+    <div class="brand-icon">🎓</div>
+    <div class="brand-name">Smart<span>Attend</span></div>
+  </a>
+  <div class="nav-right">
+    <span class="nav-user">Logged in as <strong>{{ current_user.name }}</strong></span>
+    <a href="{{ url_for('auth.logout') }}">
+      <button class="btn-logout">Logout</button>
+    </a>
+  </div>
+</nav>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+<script>
+// Auto-hide flash messages after 4 seconds
+setTimeout(() => {
+  document.querySelectorAll('.flash').forEach(el => {
+    el.style.transition = 'opacity 0.5s';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 500);
+  });
+}, 4000);
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

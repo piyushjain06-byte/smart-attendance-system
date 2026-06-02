@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}Take Attendance — {{ batch.name }}{% endblock %}
+
+{% block extra_styles %}
+.breadcrumb{font-size:12px;color:var(--sub);margin-bottom:10px;}
+.breadcrumb a{color:var(--sub);}
+.breadcrumb a:hover{color:var(--text);}
+.page-header{margin-bottom:28px;}
+.page-header h2{font-size:24px;font-weight:800;letter-spacing:-.4px;}
+.page-header p{color:var(--sub);font-size:13px;margin-top:4px;}
+.header-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.header-actions{display:flex;gap:10px;flex-wrap:wrap;}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:28px;}
+.tab-btn{padding:10px 22px;background:transparent;border:none;color:var(--sub);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0;transition:all .18s;display:flex;align-items:center;gap:8px;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--blue);border-bottom:2px solid var(--blue);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ── Buttons ── */
+.btn{padding:9px 18px;border-radius:9px;border:none;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:6px;text-decoration:none;}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-blue:hover{opacity:.85;}
+.btn-green{background:var(--green);color:#000;}
+.btn-green:hover{opacity:.85;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--sub);}
+.btn-ghost:hover{border-color:var(--text);color:var(--text);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-present{background:rgba(34,208,138,0.15);border:1px solid rgba(34,208,138,0.4);color:var(--green);}
+.btn-present.selected{background:var(--green);color:#000;}
+.btn-absent{background:rgba(247,85,85,0.12);border:1px solid rgba(247,85,85,0.3);color:var(--red);}
+.btn-absent.selected{background:var(--red);color:#fff;}
+
+/* ── Stats row ── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px;}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.stat-card .label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);}
+.stat-card .value{font-size:26px;font-weight:800;margin-top:4px;}
+.value.blue{color:var(--blue);}
+.value.green{color:var(--green);}
+.value.red{color:var(--red);}
+.value.amber{color:var(--amber);}
+
+/* ── Manual attendance table ── */
+.table-wrap{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:11px 16px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);border-bottom:1px solid var(--border);background:var(--s2);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--s2);}
+td{padding:12px 16px;font-size:13px;vertical-align:middle;}
+.student-photo{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border);}
+.student-photo-placeholder{width:32px;height:32px;border-radius:50%;background:var(--s3);display:inline-flex;align-items:center;justify-content:center;font-size:13px;}
+.roll-badge{font-family:var(--mono);font-size:11px;background:var(--s3);border:1px solid var(--border);padding:2px 7px;border-radius:5px;color:var(--sub);}
+.toggle-row{display:flex;gap:6px;}
+
+/* ── Webcam ── */
+.webcam-wrap{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;position:relative;aspect-ratio:16/9;max-height:420px;}
+#webcamVideo{width:100%;height:100%;object-fit:cover;display:block;}
+#scanCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.webcam-controls{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap;}
+.scan-feed{margin-top:16px;max-height:220px;overflow-y:auto;}
+.scan-item{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:9px;margin-bottom:6px;font-size:13px;}
+.scan-item.marked{background:rgba(34,208,138,0.1);border:1px solid rgba(34,208,138,0.25);}
+.scan-item.already{background:rgba(79,142,247,0.1);border:1px solid rgba(79,142,247,0.25);}
+.scan-item.unknown{background:rgba(247,168,37,0.1);border:1px solid rgba(247,168,37,0.25);}
+.scan-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.dot-green{background:var(--green);}
+.dot-blue{background:var(--blue);}
+.dot-amber{background:var(--amber);}
+
+/* ── Photo upload ── */
+.upload-zone{border:2px dashed var(--border);border-radius:14px;padding:48px 24px;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:var(--s1);}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--blue);background:rgba(79,142,247,0.05);}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-zone .icon{font-size:44px;margin-bottom:14px;}
+.upload-zone h3{font-size:16px;font-weight:700;margin-bottom:6px;}
+.upload-zone p{font-size:13px;color:var(--sub);}
+.upload-zone p strong{color:var(--blue);}
+.upload-preview{display:none;margin-top:20px;text-align:center;}
+.upload-preview img{max-width:100%;max-height:320px;border-radius:12px;border:2px solid var(--border);}
+.upload-filename{font-size:12px;color:var(--sub);margin-top:8px;}
+.upload-actions{margin-top:16px;display:flex;gap:10px;justify-content:center;}
+
+/* ── Status badge ── */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-present{background:rgba(34,208,138,0.15);color:var(--green);}
+.badge-absent{background:rgba(247,85,85,0.12);color:var(--red);}
+.badge-none{background:var(--s3);color:var(--sub);}
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+
+  <div class="breadcrumb">
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a> ›
+    <a href="{{ url_for('batches.batch_detail', batch_id=batch.id) }}">{{ batch.name }}</a> ›
+    Take Attendance
+  </div>
+
+  <div class="page-header">
+    <div class="header-row">
+      <div>
+        <h2>📋 Take Attendance</h2>
+        <p>{{ batch.name }} &nbsp;·&nbsp; {{ today.strftime('%A, %d %B %Y') }}</p>
+      </div>
+      <div class="header-actions">
+        <a href="{{ url_for('batches.batch_detail', batch_id=batch.id) }}" class="btn btn-ghost">← Back</a>
+        <a href="{{ url_for('attendance.history', batch_id=batch.id) }}" class="btn btn-ghost">📅 History</a>
+        <a href="{{ url_for('attendance.report', batch_id=batch.id) }}" class="btn btn-ghost">📊 Report</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  {% set present_count = att_map.values() | selectattr('status', 'eq', 'Present') | list | length %}
+  {% set absent_count  = att_map.values() | selectattr('status', 'eq', 'Absent')  | list | length %}
+  {% set unmarked      = students | length - present_count - absent_count %}
+  <div class="stats-row">
+    <div class="stat-card"><div class="label">Total</div><div class="value blue">{{ students | length }}</div></div>
+    <div class="stat-card"><div class="label">Present</div><div class="value green">{{ present_count }}</div></div>
+    <div class="stat-card"><div class="label">Absent</div><div class="value red">{{ absent_count }}</div></div>
+    <div class="stat-card"><div class="label">Unmarked</div><div class="value amber">{{ unmarked }}</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('manual', this)">✏️ Manual</button>
+    <button class="tab-btn"        onclick="switchTab('scan',   this)">📷 Scan One by One</button>
+    <button class="tab-btn"        onclick="switchTab('photo',  this)">🖼️ Upload Class Photo</button>
+  </div>
+
+  <!-- ── Tab 1: Manual ── -->
+  <div class="tab-panel active" id="tab-manual">
+    <form method="POST" action="{{ url_for('attendance.manual_attendance', batch_id=batch.id) }}">
+      <div class="table-wrap">
+        {% if students %}
+        <table>
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>Name</th>
+              <th>Roll No.</th>
+              <th>Status</th>
+              <th>Last Marked</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            {% set rec = att_map.get(s.id) %}
+            <tr>
+              <td>
+                {% if s.photo_path %}
+                  <img src="{{ url_for('static', filename=s.photo_path) }}" class="student-photo"/>
+                {% else %}
+                  <span class="student-photo-placeholder">👤</span>
+                {% endif %}
+              </td>
+              <td><strong>{{ s.name }}</strong></td>
+              <td><span class="roll-badge">{{ s.roll_no }}</span></td>
+              <td>
+                <div class="toggle-row">
+                  <button type="button"
+                    class="btn btn-sm btn-present {% if rec and rec.status == 'Present' %}selected{% endif %}"
+                    onclick="setStatus({{ s.id }}, 'Present', this)">✓ Present</button>
+                  <button type="button"
+                    class="btn btn-sm btn-absent {% if rec and rec.status == 'Absent' %}selected{% endif %}"
+                    onclick="setStatus({{ s.id }}, 'Absent', this)">✗ Absent</button>
+                  <input type="hidden" name="status_{{ s.id }}"
+                         id="status_{{ s.id }}"
+                         value="{{ rec.status if rec else 'Absent' }}"/>
+                </div>
+              </td>
+              <td style="font-size:12px;color:var(--sub);">
+                {% if rec %}
+                  {{ rec.time.strftime('%H:%M') if rec.time else '—' }}
+                  <span style="color:var(--dim)">({{ rec.method or '—' }})</span>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center;padding:40px;color:var(--sub);">No students in this batch.</div>
+        {% endif %}
+      </div>
+      {% if students %}
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" onclick="markAll('Present')">✓ Mark All Present</button>
+        <button type="button" class="btn btn-ghost" onclick="markAll('Absent')">✗ Mark All Absent</button>
+        <button type="submit" class="btn btn-blue">💾 Save Attendance</button>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- ── Tab 2: Scan One by One ── -->
+  <div class="tab-panel" id="tab-scan">
+    <div class="webcam-wrap">
+      <video id="webcamVideo" autoplay playsinline muted></video>
+      <canvas id="scanCanvas"></canvas>
+    </div>
+    <div class="webcam-controls">
+      <button class="btn btn-blue"  id="startScanBtn"  onclick="startScan()">▶ Start Camera</button>
+      <button class="btn btn-ghost" id="stopScanBtn"   onclick="stopScan()" style="display:none">⏹ Stop</button>
+      <span id="scanStatus" style="font-size:13px;color:var(--sub);">Camera off</span>
+    </div>
+    <div class="scan-feed" id="scanFeed"></div>
+  </div>
+
+  <!-- ── Tab 3: Upload Class Photo ── -->
+  <div class="tab-panel" id="tab-photo">
+    <form method="POST"
+          action="{{ url_for('attendance.upload_photo', batch_id=batch.id) }}"
+          enctype="multipart/form-data"
+          id="uploadForm">
+
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" name="photo" id="photoInput" accept="image/*"
+               onchange="previewUpload(this)" required/>
+        <div class="icon">🖼️</div>
+        <h3>Upload Class Photo</h3>
+        <p>Drag & drop or <strong>click to browse</strong></p>
+        <p style="margin-top:6px;">System will scan all faces and mark attendance automatically</p>
+      </div>
+
+      <div class="upload-preview" id="uploadPreview">
+        <img id="previewImg" src="" alt="Preview"/>
+        <div class="upload-filename" id="uploadFilename"></div>
+        <div class="upload-actions">
+          <button type="button" class="btn btn-ghost" onclick="clearUpload()">✕ Clear</button>
+          <button type="submit" class="btn btn-green" id="submitPhotoBtn">
+            🔍 Scan Faces & Mark Attendance
+          </button>
+        </div>
+      </div>
+
+    </form>
+
+    <div style="margin-top:24px;padding:16px 20px;background:var(--s1);border:1px solid var(--border);border-radius:12px;">
+      <p style="font-size:13px;font-weight:700;margin-bottom:8px;">💡 Tips for best results</p>
+      <ul style="font-size:12px;color:var(--sub);line-height:2;padding-left:18px;">
+        <li>Use a well-lit photo where faces are clearly visible</li>
+        <li>Avoid blurry or low-resolution images</li>
+        <li>Students should be facing the camera</li>
+        <li>The system will mark <strong style="color:var(--green)">Present</strong> for detected faces and <strong style="color:var(--red)">Absent</strong> for all others</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Tab switching ──────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name !== 'scan') stopScan();
+}
+
+// ── Manual: toggle present/absent ─────────────────────────────────────────────
+function setStatus(id, status, btn) {
+  document.getElementById('status_' + id).value = status;
+  const row   = btn.closest('.toggle-row');
+  row.querySelectorAll('.btn-present, .btn-absent').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function markAll(status) {
+  document.querySelectorAll('[id^="status_"]').forEach(inp => {
+    inp.value = status;
+    const row = inp.closest('tr').querySelector('.toggle-row');
+    row.querySelectorAll('.btn-present,.btn-absent').forEach(b => b.classList.remove('selected'));
+    if (status === 'Present') row.querySelector('.btn-present').classList.add('selected');
+    else                       row.querySelector('.btn-absent').classList.add('selected');
+  });
+}
+
+// ── Webcam scan ────────────────────────────────────────────────────────────────
+let stream     = null;
+let scanTimer  = null;
+let scanning   = false;
+
+async function startScan() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    document.getElementById('webcamVideo').srcObject = stream;
+    document.getElementById('startScanBtn').style.display = 'none';
+    document.getElementById('stopScanBtn').style.display  = 'inline-flex';
+    document.getElementById('scanStatus').textContent     = 'Scanning...';
+    scanning  = true;
+    scanTimer = setInterval(sendFrame, 1500);  // send frame every 1.5s
+  } catch(e) {
+    document.getElementById('scanStatus').textContent = 'Camera access denied: ' + e.message;
+  }
+}
+
+function stopScan() {
+  scanning = false;
+  clearInterval(scanTimer);
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  const vid = document.getElementById('webcamVideo');
+  vid.srcObject = null;
+  document.getElementById('startScanBtn').style.display = 'inline-flex';
+  document.getElementById('stopScanBtn').style.display  = 'none';
+  document.getElementById('scanStatus').textContent     = 'Camera off';
+}
+
+async function sendFrame() {
+  if (!scanning) return;
+  const video  = document.getElementById('webcamVideo');
+  const canvas = document.createElement('canvas');
+  canvas.width  = video.videoWidth  || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const imageData = canvas.toDataURL('image/jpeg', 0.8);
+
+  try {
+    const res  = await fetch('{{ url_for("attendance.scan_frame", batch_id=batch.id) }}', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({ image: imageData }),
+    });
+    const data = await res.json();
+    drawBoxes(data.faces || []);
+    updateFeed(data.faces || []);
+  } catch(e) { console.error('Scan error', e); }
+}
+
+function drawBoxes(faces) {
+  const video  = document.getElementById('webcamVideo');
+  const canvas = document.getElementById('scanCanvas');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = video.clientWidth;
+  canvas.height = video.clientHeight;
+
+  // Scale factor between video natural size and display size
+  const scaleX = video.clientWidth  / (video.videoWidth  || 640);
+  const scaleY = video.clientHeight / (video.videoHeight || 480);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  faces.forEach(f => {
+    const { top, right, bottom, left } = f.box;
+    const color = f.status === 'marked'        ? '#22d08a'
+                : f.status === 'already_marked' ? '#4f8ef7'
+                : '#f7a825';
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = 2;
+    ctx.strokeRect(left * scaleX, top * scaleY, (right - left) * scaleX, (bottom - top) * scaleY);
+
+    ctx.fillStyle = color;
+    ctx.font      = 'bold 13px sans-serif';
+    ctx.fillText(f.name || 'Unknown', left * scaleX + 4, top * scaleY - 6);
+  });
+}
+
+function updateFeed(faces) {
+  const feed = document.getElementById('scanFeed');
+  faces.forEach(f => {
+    if (f.status !== 'marked') return;  // only log newly marked
+    const cls  = f.status === 'marked' ? 'marked' : f.status === 'already_marked' ? 'already' : 'unknown';
+    const dot  = f.status === 'marked' ? 'dot-green' : f.status === 'already_marked' ? 'dot-blue' : 'dot-amber';
+    const text = f.status === 'marked' ? `${f.name} marked Present` : f.name;
+    const time = new Date().toLocaleTimeString();
+    feed.insertAdjacentHTML('afterbegin', `
+      <div class="scan-item ${cls}">
+        <div class="scan-dot ${dot}"></div>
+        <span><strong>${f.name}</strong> — ${f.roll_no} — marked Present</span>
+        <span style="margin-left:auto;font-size:11px;color:var(--sub)">${time}</span>
+      </div>
+    `);
+  });
+}
+
+// ── Photo upload preview ───────────────────────────────────────────────────────
+function previewUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src     = e.target.result;
+    document.getElementById('uploadFilename').textContent = file.name;
+    document.getElementById('uploadPreview').style.display = 'block';
+    document.getElementById('uploadZone').style.display    = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearUpload() {
+  document.getElementById('photoInput').value           = '';
+  document.getElementById('uploadPreview').style.display = 'none';
+  document.getElementById('uploadZone').style.display    = 'block';
+}
+
+// Show loading state on photo submit
+document.getElementById('uploadForm').addEventListener('submit', () => {
+  const btn = document.getElementById('submitPhotoBtn');
+  btn.textContent = '⏳ Processing...';
+  btn.disabled    = true;
+});
+
+// Drag and drop highlight
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop',      e => { e.preventDefault(); zone.classList.remove('dragover'); });
+</script>
+{% endblock %}

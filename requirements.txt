@@ -1,0 +1,10 @@
+flask==3.0.3
+flask-sqlalchemy==3.1.1
+flask-login==0.6.3
+flask-bcrypt==1.0.1
+opencv-python==4.9.0.80
+numpy==1.26.4
+pandas==2.2.2
+python-dotenv==1.0.1
+# gunicorn is Linux only - not needed for local dev on Windows
+# face-recognition and dlib already installed in your venv - do NOT reinstall
